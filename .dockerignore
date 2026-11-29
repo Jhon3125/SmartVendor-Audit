@@ -1,0 +1,28 @@
+# Entorno virtual
+venv/
+.venv/
+
+# Variables y secretos
+.env
+.env.*
+
+# Git
+.git/
+.gitignore
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Caché local
+data/cache_proveedores.json
+data/cache_rucs.json
+
+# Archivos de prueba
+data/prueba_proveedores.xlsx
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db

@@ -1,0 +1,52 @@
+services:
+
+  mysql:
+    image: mysql:8.0
+    container_name: smartvendor_mysql
+    restart: unless-stopped
+
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Debes configurar MYSQL_ROOT_PASSWORD en .env}
+      MYSQL_DATABASE: smartvendor_audit
+      MYSQL_USER: smartvendor
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Debes configurar DB_PASSWORD en .env}
+
+    ports:
+      - "3307:3306"
+
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p$${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  app:
+    build: .
+    container_name: smartvendor_app
+    restart: unless-stopped
+
+    ports:
+      - "8501:8501"
+
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: smartvendor
+      DB_PASSWORD: ${DB_PASSWORD:?Debes configurar DB_PASSWORD en .env}
+      DB_NAME: smartvendor_audit
+
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      GEMINI_MODEL: ${GEMINI_MODEL}
+      DECOLECTA_API_KEY: ${DECOLECTA_API_KEY}
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+volumes:
+  mysql_data:

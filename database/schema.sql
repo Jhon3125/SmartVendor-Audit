@@ -268,7 +268,7 @@ CREATE TABLE IF NOT EXISTS intentos_gemini (
     evaluacion_id BIGINT UNSIGNED NOT NULL,
     numero_intento TINYINT UNSIGNED NOT NULL,
     estado VARCHAR(20) NOT NULL,
-    codigo_error INT NULL,
+    codigo_error VARCHAR(50) DEFAULT NULL,
     detalle_error TEXT NULL,
     iniciado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     finalizado_en DATETIME NULL,

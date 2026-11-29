@@ -4,7 +4,7 @@ import os
 import time
 from typing import Literal
 
-from google.genai import errors
+from google.genai import errors, types
 from dotenv import load_dotenv
 from google import genai
 from pydantic import BaseModel, Field, ValidationError
@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 load_dotenv()
 
-MODEL = os.getenv("GEMINI_MODEL", "gemini-4-hydrogen")
+MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 
 class ResultadoAuditoria(BaseModel):
@@ -49,7 +49,12 @@ class AuditorIA:
                 "No se encontró GEMINI_API_KEY en el archivo .env"
             )
 
-        self.client = client or genai.Client(api_key=api_key)
+        self.client = client or genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(
+                timeout=60000
+            )
+        )
 
     def evaluar_proveedor(self, proveedor):
 
@@ -191,24 +196,24 @@ class AuditorIA:
                 break
 
             except errors.APIError as error:
-
-                if error.code == 503:
+                if error.code in (503, 504):
                     if intento < max_intentos:
                         espera = 2 ** intento
-
                         print(
-                            f"Gemini sobrecargado. "
+                            f"Gemini no pudo completar la solicitud "
+                            f"(error {error.code}). "
                             f"Reintento {intento}/{max_intentos - 1} "
                             f"en {espera} segundos..."
                         )
-
                         time.sleep(espera)
                         continue
 
-                    raise RuntimeError(
-                        "Gemini continúa temporalmente sobrecargado "
-                        "después de 3 intentos."
-                    ) from error
+                    if error.code == 503:
+                        mensaje = "Gemini continúa temporalmente sobrecargado después de 3 intentos."
+                    else:
+                        mensaje = "Gemini continúa sin completar la solicitud después de 3 intentos (error 504)."
+
+                    raise RuntimeError(mensaje) from error
 
                 elif error.code == 429:
                     raise RuntimeError(
@@ -217,9 +222,7 @@ class AuditorIA:
                     ) from error
 
                 else:
-                    raise RuntimeError(
-                        f"Error en Gemini API: {error}"
-                    ) from error
+                    raise RuntimeError(f"Error en Gemini API: {error}") from error
 
 
         contenido = respuesta.text
